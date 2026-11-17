@@ -71,7 +71,7 @@ describe("AI Support Copilot", () => {
     expect(screen.getByText(/request-123/)).toBeInTheDocument();
 
     expect(mockedSendChat).toHaveBeenCalledWith(
-      "How do I reset my password?",
+      "How do I reset my password?", undefined,
     );
   });
 

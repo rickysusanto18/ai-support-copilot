@@ -4,6 +4,7 @@ const API_BASE_URL = (
 
 export interface ChatRequest {
     message: string;
+    conversation_id?: number;
 }
 
 export interface Citation {
@@ -18,6 +19,7 @@ export interface ChatResponse {
     confidence: number;
     citations: Citation[];
     tools_used: string[];
+    conversation_id?: number;
 }
 
 export class ApiError extends Error {
@@ -32,7 +34,7 @@ export class ApiError extends Error {
     }
 }
 
-export async function sendChat(message: string): Promise<{data: ChatResponse; requestID?: string}> {
+export async function sendChat(message: string, conversationID?: number): Promise<{data: ChatResponse; requestID?: string}> {
     let response: Response;
 
     try {
@@ -41,7 +43,10 @@ export async function sendChat(message: string): Promise<{data: ChatResponse; re
             headers: {
                 "Content-Type": "application/json",
             },
-            body: JSON.stringify( {message} satisfies ChatRequest),
+            body: JSON.stringify({
+            message,
+            ...(conversationID !== undefined ? { conversation_id: conversationID }: {}),
+            } satisfies ChatRequest),
         });
     } catch {
         throw new ApiError("Cannot reach BE server", 0)

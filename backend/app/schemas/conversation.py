@@ -26,7 +26,7 @@ class AddMessageRequest(BaseModel):
         value = value.strip()
 
         if not value:
-            raise ValueError("Message content cannot be empty.")
+            raise ValueError("Message can't be empty")
 
         return value
 

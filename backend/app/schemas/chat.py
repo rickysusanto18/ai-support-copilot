@@ -6,6 +6,7 @@ class ChatRequest(BaseModel):
         max_length=4000,
         description="User's support question",
     )
+    conversation_id: int | None = Field(default=None, gt=0)
 
     @field_validator("message")
     @classmethod
@@ -29,3 +30,4 @@ class ChatResponse(BaseModel):
     )
     citations: list[Citation] = []
     tools_used: list[str] = []
+    conversation_id: int | None = None
