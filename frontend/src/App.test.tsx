@@ -1,10 +1,10 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { sendChat, ApiError } from "./api/chat";
-import '@testing-library/jest-dom/vitest';
+import { ApiError, sendChatStream } from "./api/chat";
+import { fetchConversations } from "./api/conversations";
+import "@testing-library/jest-dom/vitest";
 
 vi.mock("./api/chat", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./api/chat")>();
@@ -12,21 +12,31 @@ vi.mock("./api/chat", async (importOriginal) => {
   return {
     ...actual,
     sendChat: vi.fn(),
+    sendChatStream: vi.fn(),
   };
 });
 
-const mockedSendChat = vi.mocked(sendChat);
+vi.mock("./api/conversations", () => ({
+  fetchConversations: vi.fn(),
+  fetchConversation: vi.fn(),
+  deleteConversation: vi.fn(),
+}));
+
+const mockedSendChatStream = vi.mocked(sendChatStream);
+const mockedFetchConversations = vi.mocked(fetchConversations);
 
 describe("AI Support Copilot", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedFetchConversations.mockResolvedValue([]);
 
+    let uuidCounter = 0;
     vi.stubGlobal("crypto", {
-      randomUUID: () => "test-message-id",
+      randomUUID: () => `test-message-id-${++uuidCounter}`,
     });
   });
 
-  it("renders the welcome screen", () => {
+  it("renders the welcome screen", async () => {
     render(<App />);
 
     expect(
@@ -43,7 +53,7 @@ describe("AI Support Copilot", () => {
   it("sends a question and displays the AI answer", async () => {
     const user = userEvent.setup();
 
-    mockedSendChat.mockResolvedValue({
+    mockedSendChatStream.mockResolvedValue({
       data: {
         answer: "You can reset your password from the login page.",
         confidence: 0.92,
@@ -70,15 +80,19 @@ describe("AI Support Copilot", () => {
 
     expect(screen.getByText(/request-123/)).toBeInTheDocument();
 
-    expect(mockedSendChat).toHaveBeenCalledWith(
-      "How do I reset my password?", undefined,
+    expect(mockedSendChatStream).toHaveBeenCalledWith(
+      "How do I reset my password?",
+      undefined,
+      expect.objectContaining({
+        onToken: expect.any(Function),
+      }),
     );
   });
 
   it("displays citations returned by the API", async () => {
     const user = userEvent.setup();
 
-    mockedSendChat.mockResolvedValue({
+    mockedSendChatStream.mockResolvedValue({
       data: {
         answer: "You can reset your password from the login page.",
         confidence: 0.92,
@@ -113,7 +127,7 @@ describe("AI Support Copilot", () => {
   it("displays an error and allows the user to retry", async () => {
     const user = userEvent.setup();
 
-    mockedSendChat
+    mockedSendChatStream
       .mockRejectedValueOnce(
         new ApiError("Unable to reach the server.", 0),
       )
@@ -148,6 +162,6 @@ describe("AI Support Copilot", () => {
       await screen.findByText("The service is available again."),
     ).toBeInTheDocument();
 
-    expect(mockedSendChat).toHaveBeenCalledTimes(2);
+    expect(mockedSendChatStream).toHaveBeenCalledTimes(2);
   });
 });

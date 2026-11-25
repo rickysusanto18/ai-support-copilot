@@ -1,6 +1,7 @@
 import json
 import httpx
 
+from collections.abc import Iterator
 from pydantic import ValidationError
 
 from app.core.config import settings
@@ -50,5 +51,49 @@ class OllamaClient:
             raise LLMServiceError(
                 f"The LLM returned invalid response 2: {exc}"
             ) from exc
+
+    def generate_stream(self, prompt: str) -> Iterator[str]:
+        """Stream generated text fragments from Ollama"""
+
+        try:
+            with httpx.stream(
+                "POST",
+                f"{self.base_url}/api/generate",
+                json={
+                    "model": self.model,
+                    "prompt": prompt,
+                    "stream": True,
+                },
+                timeout=120.0,
+            ) as response:
+                response.raise_for_status()
+
+                for line in response.iter_lines():
+                    if not line:
+                        continue
+
+                    try:
+                        data = json.loads(line)
+                    except json.JSONDecodeError as exc:
+                        raise LLMServiceError(
+                            "Ollama returned invalid streaming JSON"
+                        ) from exc
+
+                    if data.get("error"):
+                        raise LLMServiceError(
+                            f"Ollama streaming error: {data['error']}"
+                        )
+
+                    fragment = data.get("response", "")
+
+                    if fragment:
+                        yield fragment
+
+                    if data.get("done", False):
+                        break
+
+        except httpx.HTTPError as exc:
+            raise LLMServiceError("Unavailable LLM Service during streaming.") from exc
+
 
 ollama_client = OllamaClient()

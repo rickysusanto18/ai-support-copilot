@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
-import { ApiError, sendChat } from "./api/chat";
+/*import { ApiError, sendChat } from "./api/chat";*/
+import { ApiError, sendChatStream } from "./api/chat";
 import ChatMessage, { type ChatMessageData} from "./components/ChatMessage";
 import { fetchConversations, fetchConversation, deleteConversation, type ConversationSummary} from "./api/conversations";
 import "./App.css";
@@ -75,6 +76,7 @@ function App() {
     void loadHistory();
   }, []);
 
+  
   async function submitQuestion(question: string) {
     const trimmedQuestion = question.trim();
 
@@ -85,6 +87,8 @@ function App() {
     setLastQuestion(trimmedQuestion);
     setLoading(true);
 
+    const assistantMessageId = crypto.randomUUID();
+
     setMessages((current) => [
       ...current,
       {
@@ -92,33 +96,65 @@ function App() {
         role: "user",
         content: trimmedQuestion,
       },
+      {
+        id: assistantMessageId,
+        role: "assistant",
+        content: "",
+        citations: [],
+      },
     ]);
 
     try {
-      const result = await sendChat(trimmedQuestion, conversationID);
+      const result = await sendChatStream(
+        trimmedQuestion,
+        conversationID,
+        {
+          onToken: (fragment) => {
+            setMessages((current) =>
+              current.map((item) =>
+                item.id === assistantMessageId
+                  ? {
+                      ...item,
+                      content: item.content + fragment,
+                    }
+                  : item,
+              ),
+            );
+          },
+        },
+      );
 
       if (result.data.conversation_id !== undefined) {
         setConversationID(result.data.conversation_id);
       }
 
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === assistantMessageId
+            ? {
+                ...item,
+                content: result.data.answer,
+                citations: result.data.citations,
+                requestId: result.requestID,
+              }
+            : item,
+        ),
+      );
+
       try {
         const updatedConversations = await fetchConversations();
         setConversations(updatedConversations);
       } catch (historyError) {
-        console.error("Cannot refresh conversation history:", historyError);
+        console.error(
+          "Cannot refresh conversation history:",
+          historyError,
+        );
       }
-
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: result.data.answer,
-          citations: result.data.citations,
-          requestId: result.requestID,
-        },
-      ]);
     } catch (err) {
+      setMessages((current) =>
+        current.filter((item) => item.id !== assistantMessageId),
+      );
+
       if (err instanceof ApiError) {
         setError(
           `${err.message}${
@@ -281,7 +317,7 @@ return (
               <span className="loading-dot" />
               <span className="loading-dot" />
               <span className="loading-dot" />
-              <span>Searching for an answer…</span>
+              <span>Generating answer…</span>
             </div>
           )}
 

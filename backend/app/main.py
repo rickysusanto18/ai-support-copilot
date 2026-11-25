@@ -9,6 +9,7 @@ from time import perf_counter
 
 from app.api.routes import router as api_router
 from app.api.conversation_routes import router as conversation_router
+from app.api.streaming_routes import router as streaming_router
 from app.db.init_db import init_db
 
 logging.basicConfig(
@@ -81,6 +82,7 @@ def startup():
 
 app.include_router(api_router, prefix="/api/v1")
 app.include_router(conversation_router, prefix="/api/v1")
+app.include_router(streaming_router, prefix="/api/v1")
 
 @app.get("/")
 def root():
