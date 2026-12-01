@@ -46,5 +46,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
+      - name: Initialize test database
+        run: python -m app.db.init_db
+
       - name: Run automated tests
         run: pytest -v
