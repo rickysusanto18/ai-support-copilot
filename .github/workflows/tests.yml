@@ -50,4 +50,4 @@ jobs:
         run: python -m app.db.init_db
 
       - name: Run automated tests
-        run: pytest -v
+        run: pytest -vv -x --tb=long

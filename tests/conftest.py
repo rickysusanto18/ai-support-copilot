@@ -17,9 +17,15 @@ from app.models.message import Message
 
 @pytest.fixture(scope="session", autouse=True)
 def initialize_test_database():
-    """
-    Create all database tables before running the test suite
-    """
+    print("\nInitializing test database...")
+
+    print("Registered tables:", list(Base.metadata.tables.keys()))
+
+    print("Database:", engine.url.database)
+    print("Host:", engine.url.host)
+
     Base.metadata.create_all(bind=engine)
+
+    print("Database initialization completed.")
 
     yield
