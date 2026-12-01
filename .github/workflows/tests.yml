@@ -3,13 +3,32 @@ name: Tests
 
 on:
   push:
-    branches: [main, master] #master buat nanti
+    branches: [main, master]
   pull_request:
-    branches: [main, master] #master buat nanti
+    branches: [main, master]
 
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ai_support_copilot_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_support_copilot_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      PYTHONPATH: backend
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/ai_support_copilot_test
 
     steps:
       - name: Check out repository
@@ -28,6 +47,4 @@ jobs:
           pip install -r backend/requirements.txt
 
       - name: Run automated tests
-        env:
-          PYTHONPATH: backend
         run: pytest -v

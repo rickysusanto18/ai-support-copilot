@@ -5,12 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.llm.ollama_client import ollama_client, LLMServiceError
-from app.llm.prompt_builder import build_rag_prompt
-from app.schemas.llm import LLMAnswer
+from app.llm.prompt_builder import (build_streaming_answer_prompt, build_citation_prompt)
 from app.services.retrieval_service import search_documents
 
 logger = logging.getLogger(__name__)
-
 
 def stream_rag_answer(
     db: Session,
@@ -26,6 +24,7 @@ def stream_rag_answer(
         else settings.retrieval_min_similarity
     )
 
+    # 1: get relevant doc chunks
     search_response = search_documents(
         db=db,
         query=question,
@@ -37,10 +36,7 @@ def stream_rag_answer(
         yield {
             "event": "fallback",
             "data": {
-                "answer": (
-                    "I don't have enough information "
-                    "to answer that question."
-                ),
+                "answer": "I don't have enough information to answer that question",
                 "reason": "no_relevant_context",
             },
         }
@@ -65,78 +61,106 @@ def stream_rag_answer(
         yield {
             "event": "fallback",
             "data": {
-                "answer": (
-                    "I don't have enough information "
-                    "to answer that question."
-                ),
+                "answer": "I don't have enough information to answer that question",
                 "reason": "low_retrieval_confidence",
             },
         }
+
         return
 
-    prompt = build_rag_prompt(question=question, results=search_response.results)
+    # 2:stream as plain text
+    answer_prompt = build_streaming_answer_prompt(
+        question=question,
+        result=search_response.results,
+    )
+
+    answer_parts = []
 
     try:
-        raw_fragments = ollama_client.generate_stream(prompt)
-        complete_response = "".join(raw_fragments)
-        parsed_response = LLMAnswer.model_validate_json(complete_response)
-    except LLMServiceError:
-        logger.warning("Streaming RAG fallback: request_id=%s reason=llm_failure", request_id)
+        for fragment in ollama_client.generate_stream(answer_prompt):
+            if not fragment:
+                continue
 
+            answer_parts.append(fragment)
+
+            # IMPORTANT PART: Send each fragment to FE immediately
+            yield {
+                "event": "token",
+                "data": {
+                    "text": fragment,
+                },
+            }
+
+    except LLMServiceError:
+        logger.exception("Streaming answer generation failed: request_id=%s", request_id)
+
+        # If no answer sent, return a fallback
+        if not answer_parts:
+            yield {
+                "event": "fallback",
+                "data": {
+                    "answer": "Unable to generate an answer now, please try again later",
+                    "reason": "llm_failure",
+                },
+            }
+            return
+
+        # If some answer fragments already sent to FE, let the route report an error rather than presenting a partial answer
+        raise
+
+    answer = "".join(answer_parts).strip()
+
+    if not answer:
         yield {
             "event": "fallback",
             "data": {
-                "answer": (
-                    "Unable to generate an answer now. "
-                    "Please try again later."
-                ),
-                "reason": "llm_failure",
+                "answer": "Unable to generate an answer now. Please try again later",
+                "reason": "empty_llm_response",
             },
         }
         return
+
+    # 3: Ask LLM to identify supporting citation ID.
+    citation_prompt = build_citation_prompt(
+        question=question,
+        answer=answer,
+        result=search_response.results,
+    )
+
+    validated_citation_ids = []
+
+    try:
+        citation_response = ollama_client.generate(citation_prompt)
+
+        retrieved_chunk_id_set = set(retrieved_chunk_ids)
+        seen_citation_ids = set()
+
+        for chunk_id in citation_response.citation_chunk_id:
+            if (
+                chunk_id in retrieved_chunk_id_set
+                and chunk_id not in seen_citation_ids
+            ):
+                validated_citation_ids.append(chunk_id)
+                seen_citation_ids.add(chunk_id)
 
     except Exception:
-        logger.exception("Streaming RAG validation failed: request_id=%s", request_id)
-
-        yield {
-            "event": "fallback",
-            "data": {
-                "answer": (
-                    "Unable to validate the generated answer. "
-                    "Please try again."
-                ),
-                "reason": "llm_failure",
-            },
-        }
-        return
-
-    retrieved_chunk_id_set = set(retrieved_chunk_ids)
-
-    validated_citation_ids = [
-        chunk_id
-        for chunk_id in parsed_response.citation_chunk_id
-        if chunk_id in retrieved_chunk_id_set
-    ]
+        # The answer has already been streamed. Citation failure shouldn't discard that answer
+        logger.exception("Citation generation failed: request_id=%s", request_id)
 
     citations = [
         {
             "chunk_id": chunk_id,
             "document_id": citation_document_ids[chunk_id],
         }
+
         for chunk_id in validated_citation_ids
     ]
 
-    yield {
-        "event": "token",
-        "data": {
-            "text": parsed_response.answer,
-        },
-    }
-
+    # 4: Send final response
     yield {
         "event": "complete",
         "data": {
-            "answer": parsed_response.answer,
+            "answer": answer,
             "confidence": retrieval_confidence,
             "citations": citations,
             "tools_used": [],
