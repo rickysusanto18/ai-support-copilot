@@ -1,7 +1,8 @@
-import pytest
 import sys
-
 from pathlib import Path
+
+import pytest
+from sqlalchemy import text
 
 BACKEND_DIR = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
@@ -17,13 +18,22 @@ from app.models.message import Message
 
 @pytest.fixture(scope="session", autouse=True)
 def initialize_test_database():
+    """
+    Enable pgvector and create all database tables
+    before running the test suite.
+    """
+
     print("\nInitializing test database...")
 
     print("Registered tables:", list(Base.metadata.tables.keys()))
 
-    print("Database:", engine.url.database)
-    print("Host:", engine.url.host)
+    with engine.begin() as connection:
+        # Enable PostgreSQL vector extension.
+        connection.execute(
+            text("CREATE EXTENSION IF NOT EXISTS vector")
+        )
 
+    # Create all registered tables.
     Base.metadata.create_all(bind=engine)
 
     print("Database initialization completed.")
