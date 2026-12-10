@@ -75,7 +75,7 @@ def test_fallback_behavior_fails_when_results_exist():
 
 def test_citation_is_valid_when_chunk_was_retrieved():
     result = evaluate_citation(
-        retrieved_chunk_id=[1, 2, 3],
+        obtained_chunk_id=[1, 2, 3],
         cited_chunk_id=[1, 3],
     )
 
@@ -83,7 +83,7 @@ def test_citation_is_valid_when_chunk_was_retrieved():
 
 def test_citation_is_invalid_when_chunk_was_not_retrieved():
     result = evaluate_citation(
-        retrieved_chunk_id=[1, 2, 3],
+        obtained_chunk_id=[1, 2, 3],
         cited_chunk_id=[99]
     )
 

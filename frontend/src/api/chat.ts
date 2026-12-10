@@ -317,6 +317,8 @@ export async function sendChatStream(
       response.status,
       requestID,
     );
+  } finally {
+    reader.releaseLock();
   }
 
   // Check whether the backend actually sent a completion event

@@ -58,13 +58,13 @@ def evaluate_expected_behavior(
 
 # Detect whether LLM really take the chunk id from the given source or not
 def evaluate_citation(
-        retrieved_chunk_id: list[int],
+        obtained_chunk_id: list[int],
         cited_chunk_id: list[int],
 ) -> bool:
     if not cited_chunk_id:
         return False
 
-    retrieved_id = set(retrieved_chunk_id)
+    retrieved_id = set(obtained_chunk_id)
     cited_id = set(cited_chunk_id)
 
     return cited_id.issubset(retrieved_id)
@@ -93,15 +93,15 @@ def evaluate_rag_pipeline(db, test_case: dict) -> dict:
 
     behavior_passed = evaluate_expected_behavior(
         test_case=test_case,
-        is_actual_has_result=bool(result.retrieved_chunk_id),
-        top_similarity=result.retrieval_confidence,
+        is_actual_has_result=bool(result.obtained_chunk_id),
+        top_similarity=result.metrics.retrieval_confidence,
     )
 
     citation_passed = True
 
     if test_case["expected_citation"]:
         citation_passed = evaluate_citation(
-            retrieved_chunk_id=result.retrieved_chunk_id,
+            obtained_chunk_id=result.obtained_chunk_id,
             cited_chunk_id=result.cited_chunk_id,
         )
     else:
@@ -237,7 +237,7 @@ if __name__ == "__main__":
     print_summary(results)
     validate_results(results)
 
-def get_retrieved_chunk_id(search_response) -> list[int]:
+def get_obtained_chunk_id(search_response) -> list[int]:
     return [
         result.chunk_id
         for result in search_response.results

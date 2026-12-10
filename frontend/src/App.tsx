@@ -26,6 +26,8 @@ function App() {
   }
 
   async function selectConversation(id: number) {
+    if (loading) return;
+
     try {
       setHistoryError(null);
 
@@ -198,6 +200,7 @@ return (
         <button
           type="button"
           className="new-conversation-button"
+          disabled={loading}
           onClick={startNewConversation}
         >
           + New conversation
@@ -226,6 +229,7 @@ return (
               <button
                 type="button"
                 className="conversation-select"
+                disabled={loading}
                 onClick={() => void selectConversation(conversation.id)}
               >
                 {conversation.title}
@@ -317,7 +321,7 @@ return (
               <span className="loading-dot" />
               <span className="loading-dot" />
               <span className="loading-dot" />
-              <span>Generating answer…</span>
+              <span>Assistant is responding…</span>
             </div>
           )}
 

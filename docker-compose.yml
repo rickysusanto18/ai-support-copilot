@@ -1,18 +1,45 @@
+
 services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: ai_support_postgres
-
     environment:
       POSTGRES_USER: copilot
       POSTGRES_PASSWORD: copilot
       POSTGRES_DB: copilot
-
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U copilot -d copilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: ai-support-copilot-backend:latest
+    container_name: ai_support_backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://copilot:copilot@postgres:5432/copilot
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: llama3.2
+      RETRIEVAL_MIN_SIMILARITY: "0.50"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    image: ai-support-copilot-frontend:latest
+    container_name: ai_support_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
 
 volumes:
   postgres_data:
