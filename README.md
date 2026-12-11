@@ -386,13 +386,13 @@ This project demonstrates practical engineering across several areas:
 ## Application Screenshots
 
 ### Main Interface
-![Main Interface](docs/screenshots/main-interface.png)
+![Main Interface](docs/screenshot/main-interface.png)
 
 ### RAG Answer
-![RAG Answer](docs/screenshots/rag-answer.png)
+![RAG Answer](docs/screenshot/rag-answer.png)
 
 ### Streaming Response
-![Streaming Response](docs/screenshots/streaming-response.png)
+![Streaming Response](docs/screenshot/streaming-response.png)
 
 ### Fallback Handling
-![Fallback Response](docs/screenshots/fallback-mechanism.png)
+![Fallback Response](docs/screenshot/fallback-mechanism.png)
