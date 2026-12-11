@@ -126,6 +126,8 @@ function App() {
         },
       );
 
+      setLoading(false);
+
       if (result.data.conversation_id !== undefined) {
         setConversationID(result.data.conversation_id);
       }

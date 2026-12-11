@@ -1,754 +1,384 @@
 # AI Support Copilot
 
 Hi Everyone,
-This is my personal project for AI Support Copilot. Currently, this project will focus on Document RAG System, but in the near future, I am planning to elevate this project into Agentic RAG with MCP.
+This is my personal project for AI Support Copilot. this project is focusing on text-to-text RAG System that is ready for production deployment. 
 
-The project demonstrates how to build an AI application with:
 
-- **Python + FastAPI** — backend/API
-- **LangGraph** — agent/workflow orchestration
-- **RAG (Retrieval-Augmented Generation)** — knowledge retrieval
-- **PostgreSQL + pgvector** — database and vector search
-- **Pydantic** — request/response validation and structured data
-- **Docker Compose** — local infrastructure
-- **Prometheus** — application metrics
-- **Next.js** — frontend (added/connected in later stages)
+# AI Support Copilot
 
-For now, this README note focuses on getting the **backend API running locally**. Frontend, deployment, CI/CD, and production hosting are outside the scope of this setup guide. Hence, some developer toolkits installations are required.
+An AI-powered customer support assistant built with **FastAPI, React, PostgreSQL, pgvector, and Ollama**. The application uses Retrieval-Augmented Generation (RAG) to answer customer questions using a knowledge base, provide citations, and safely fall back when relevant information is unavailable.
 
----
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-Frontend-3178C6)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 
-## 1. Prerequisites
+## Overview
 
-You'll need:
-<table>
-  <thead>
-    <tr>
-      <th align="left">Software</th>
-      <th align="left">Recommended version</th>
-      <th align="left">Purpose</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Git</td>
-      <td>Latest stable</td>
-      <td>Source control</td>
-    </tr>
-    <tr>
-      <td>Python</td>
-      <td>3.12+</td>
-      <td>Backend runtime</td>
-    </tr>
-    <tr>
-      <td>Docker Desktop</td>
-      <td>Latest stable</td>
-      <td>PostgreSQL and local services</td>
-    </tr>
-    <tr>
-      <td>Docker Compose</td>
-      <td>Included with Docker Desktop</td>
-      <td>Run local services</td>
-    </tr>
-    <tr>
-      <td>VS Code</td>
-      <td>Latest stable</td>
-      <td>Recommended editor</td>
-    </tr>
-  </tbody>
-</table>
+AI Support Copilot demonstrates how to build a full-stack AI application that combines semantic document retrieval with large language models.
 
-> **Important:** Never commit API keys, passwords, `.env`, or other secrets to GitHub.
+Instead of relying exclusively on an LLM's pretrained knowledge, the application retrieves relevant knowledge-base content and uses that context to generate grounded responses.
 
----
+The project focuses on:
 
-# 2. Install Git
+- Full-stack application development.
+- Retrieval-Augmented Generation (RAG).
+- Semantic search and vector embeddings.
+- Structured LLM responses and citation validation.
+- Progressive AI response streaming using Server-Sent Events (SSE).
+- Conversation persistence.
+- Confidence-based fallback behavior.
+- Automated testing and RAG evaluation.
+- Docker-based deployment and GitHub Actions CI.
 
-## Windows
+## Key Features
 
-Download and install Git from:
+### 1. Retrieval-Augmented Generation
 
-https://git-scm.com/downloads
+- Converts document content into vector embeddings.
+- Stores and searches embeddings using PostgreSQL and pgvector.
+- Retrieves relevant document chunks using semantic similarity.
+- Uses retrieved content as context for LLM responses.
 
-After installation, open PowerShell and verify:
+### 2. Grounded AI Responses
 
-```powershell
-git --version
+- Generates answers using retrieved knowledge-base content.
+- Provides citations linked to retrieved document chunks.
+- Validates citations against the retrieved results.
+- Avoids presenting unsupported information as established knowledge.
+
+### 3. Streaming Responses
+
+- Streams generated answer fragments progressively using Server-Sent Events.
+- Separates answer generation from citation generation.
+- Preserves the generated answer if citation generation fails.
+- Handles streaming failures and fallback responses.
+
+### 4. Reliability and Fallback Handling
+
+- Configurable retrieval confidence threshold.
+- Fallback when no relevant context is found.
+- Fallback when retrieval confidence is insufficient.
+- Handles LLM service failures.
+- Tracks fallback reasons and RAG evaluation metrics.
+
+### 5. Conversation Management
+
+- Creates and manages conversations.
+- Persists user and assistant messages.
+- Retrieves previous conversations.
+- Supports conversation history and citations.
+
+### 6. Testing and Evaluation
+
+- Backend unit and API tests.
+- Streaming service tests.
+- Frontend component and API tests.
+- RAG evaluation dataset with supported and unsupported questions.
+- Citation validation and fallback behavior evaluation.
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript, Vite |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL 16, pgvector |
+| ORM | SQLAlchemy |
+| Embeddings | Sentence Transformers |
+| Embedding model | all-MiniLM-L6-v2 |
+| LLM runtime | Ollama |
+| LLM model | llama3.2 |
+| Communication | REST API, Server-Sent Events |
+| Testing | pytest, Vitest, React Testing Library |
+| Containerization | Docker, Docker Compose |
+| CI/CD | GitHub Actions |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    U[User] --> FE[React + TypeScript]
+    FE --> API[FastAPI Backend]
+
+    API --> CS[Chat Service]
+    CS --> RET[Retrieval Service]
+
+    RET --> EMB[Sentence Transformers]
+    RET --> DB[(PostgreSQL + pgvector)]
+
+    CS --> LLM[Ollama LLM]
+    LLM --> CS
+
+    CS --> API
+    API --> FE
+
+    API --> CONV[Conversation Service]
+    CONV --> DB
 ```
 
-You should see something similar to:
+### RAG Pipeline
+
+1. Receive a customer question.
+2. Generate an embedding for the question.
+3. Search the vector database for relevant document chunks.
+4. Evaluate retrieval relevance and confidence.
+5. Generate an answer using retrieved context.
+6. Validate citation references.
+7. Return the answer, citations, and evaluation metadata.
+8. Use a fallback response when the question cannot be answered reliably.
+
+## Project Structure
 
 ```text
-git version 2.x.x
+ai-support-copilot/
+├── .github/
+│   └── workflows/
+│       ├── tests.yml
+│       └── frontend.yml
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── core/
+│   │   ├── db/
+│   │   ├── llm/
+│   │   ├── models/
+│   │   ├── rag/
+│   │   ├── repositories/
+│   │   ├── schemas/
+│   │   └── services/
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── App.tsx
+│   │   └── App.css
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   └── package.json
+├── tests/
+│   └── evaluation/
+│       ├── test_cases.json
+│       ├── test_evaluation.py
+│       └── run_evaluation.py
+└── docker-compose.yml
 ```
 
----
+## Prerequisites
 
-# 3. Install Python
+For Docker-based execution:
 
-## Windows
+- Docker Desktop with Docker Compose.
+- Ollama installed on the host machine.
+- The `llama3.2` model available in Ollama.
 
-Download Python from:
+For local development:
 
-https://www.python.org/downloads/
+- Python 3.12 recommended.
+- Node.js 22.
+- PostgreSQL 16 with pgvector.
+- Ollama.
 
-I recommend to use Python **3.12 or newer**.
+## Getting Started with Docker
 
-During installation:
+### 1. Clone the repository
 
-1. Start the installer.
-2. **Enable "Add python.exe to PATH".**
-3. Choose **Install Now**.
-
-Verify the installation:
-
-```powershell
-python --version
-```
-
-You should see:
-
-```text
-Python 3.12.x
-```
-
-If `python` is not recognized, try:
-
-```powershell
-py --version
-```
-
----
-
-# 4. Install Docker Desktop
-
-Download Docker Desktop from:
-
-https://www.docker.com/products/docker-desktop/
-
-Install Docker Desktop and start it.
-
-Verify Docker:
-
-```powershell
-docker --version
-```
-
-Verify Docker Compose:
-
-```powershell
-docker compose version
-```
-
-You should see a Docker version and a Docker Compose version.
-
-### Windows note
-
-Docker Desktop may ask you to enable/install **WSL 2**. Follow Docker Desktop's installation instructions if prompted.
-
-After installation, make sure Docker Desktop is running before starting the database.
-
----
-
-# 5. Clone the Project
-
-If you are cloning the GitHub repository:
-
-```powershell
-https://github.com/rickysusanto18/ai-support-copilot
+```bash
+git clone https://github.com/YOUR_USERNAME/ai-support-copilot.git
 cd ai-support-copilot
 ```
 
-If you already have the project locally:
+Replace `YOUR_USERNAME` with your GitHub username.
 
-```powershell
-cd <path-to-your-project>
+### 2. Download the LLM model
+
+```bash
+ollama pull llama3.2
 ```
 
----
+Make sure Ollama is running on your host machine.
 
-# 6. Create a Python Virtual Environment
+### 3. Start the application
 
-Move into the backend directory:
+```bash
+docker compose up -d --build
+```
 
-```powershell
+### 4. Access the application
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| API documentation | http://localhost:8000/docs |
+| PostgreSQL | localhost:5432 |
+
+The Docker Compose configuration connects the backend to PostgreSQL and to Ollama running on the host.
+
+### 5. Stop the application
+
+```bash
+docker compose down
+```
+
+The PostgreSQL data volume is preserved when containers are stopped and removed.
+
+## Local Development
+
+### Backend
+
+Create and activate a virtual environment:
+
+```bash
 cd backend
-```
-
-Create a virtual environment:
-
-```powershell
 python -m venv .venv
 ```
 
-Activate it on Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-You should now see something similar to:
+Install dependencies:
 
-```text
-(.venv) PS C:\...\ai-support-copilot\backend>
-```
-
-### If PowerShell blocks activation
-
-Run PowerShell as your normal user and execute:
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-Then activate again:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
----
-
-# 7. Upgrade pip
-
-With the virtual environment activated:
-
-```powershell
-python -m pip install --upgrade pip
-```
-
-Verify:
-
-```powershell
-pip --version
-```
-
----
-
-# 8. Install Python Dependencies
-
-The project's Python dependencies are defined in:
-
-```text
-backend/requirements.txt
-```
-
-Install them with:
-
-```powershell
+```bash
 pip install -r requirements.txt
 ```
 
-Verify that FastAPI is installed:
+Configure the database connection and Ollama settings using environment variables or your local `.env` file.
 
-```powershell
-pip show fastapi
-```
+Initialize the database:
 
----
-
-# 9. Configure Environment Variables
-
-Go back to the project root:
-
-```powershell
-cd ..
-```
-
-Create your local environment file from the example:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-If `.env.example` does not exist yet, create `.env` manually.
-
-A typical configuration will look similar to:
-
-```env
-APP_ENV=development
-
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ai_support
-
-OPENAI_API_KEY=your_api_key_here
-```
-
-The exact variables should match the application's `core/config.py` configuration.
-
-### Security
-
-Never commit the real `.env` file.
-
-The repository should contain:
-
-```text
-.env.example    # safe template — commit this
-.env            # real secrets — DO NOT commit
-```
-
-The `.gitignore` file already excludes `.env`.
-
----
-
-# 10. Start PostgreSQL with Docker
-
-From the project root:
-
-```powershell
-docker compose up -d
-```
-
-Check the running containers:
-
-```powershell
-docker compose ps
-```
-
-You should see the PostgreSQL service running.
-
-To view logs:
-
-```powershell
-docker compose logs -f
-```
-
-Press:
-
-```text
-Ctrl + C
-```
-
-to stop following the logs.
-
----
-
-# 11. Verify PostgreSQL
-
-Check the database container:
-
-```powershell
-docker compose ps
-```
-
-If PostgreSQL is running correctly, its status should indicate that the container is running.
-
-You can also inspect PostgreSQL logs:
-
-```powershell
-docker compose logs postgres
-```
-
-If your service has a different name, use:
-
-```powershell
-docker compose config --services
-```
-
-to list the services defined in `docker-compose.yml`.
-
----
-
-# 12. Initialize the Database
-
-The backend contains database initialization code under:
-
-```text
-backend/app/db/
-```
-
-If the project exposes a database initialization module, run:
-
-```powershell
+```bash
 python -m app.db.init_db
-```
-
-If database initialization is handled automatically by the application, this step can be skipped.
-
-The purpose of this step is to make sure the PostgreSQL database and required tables are ready before using the API.
-
----
-
-# 13. Start the FastAPI Server
-
-Make sure you are inside the `backend` directory and that the virtual environment is activated:
-
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
 ```
 
 Start FastAPI:
 
-```powershell
+```bash
 uvicorn app.main:app --reload
 ```
 
-The API should start on:
+### Frontend
 
-```text
-http://127.0.0.1:8000
+Open another terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
-You should see output similar to:
+Configure `VITE_API_BASE_URL` if your backend is running at a different address.
 
-```text
-INFO:     Uvicorn running on http://127.0.0.1:8000
-```
+## Running Tests
 
----
-
-# 14. Verify the API
-
-Open your browser and visit:
-
-```text
-http://127.0.0.1:8000
-```
-
-If the project defines a root endpoint, you should receive its response.
-
-FastAPI automatically provides interactive API documentation.
-
-Open:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-You should see the **Swagger UI**.
-
-You can also open:
-
-```text
-http://127.0.0.1:8000/redoc
-```
-
-for the ReDoc documentation.
-
----
-
-# 15. Test the API from PowerShell
-
-You can test the server without opening a browser.
-
-For example:
-
-```powershell
-Invoke-WebRequest http://127.0.0.1:8000/docs
-```
-
-Or, if a health endpoint exists:
-
-```powershell
-Invoke-WebRequest http://127.0.0.1:8000/health
-```
-
-A successful response means the API server is reachable.
-
----
-
-# 16. Running the Project Every Time
-
-After the initial setup, the normal development workflow is:
-
-### Terminal 1 — Start infrastructure
+### Backend tests
 
 From the project root:
 
-```powershell
-docker compose up -d
+```bash
+pytest -vv
 ```
 
-### Terminal 2 — Start the API
+### RAG evaluation
 
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload
+```bash
+python tests/evaluation/run_evaluation.py
 ```
 
-Then open:
+### Frontend tests
 
-```text
-http://127.0.0.1:8000/docs
+```bash
+cd frontend
+npm test -- --run
 ```
+
+### Frontend production build
+
+```bash
+npm run build
+```
+
+## RAG Evaluation
+
+The evaluation dataset contains seven test cases covering:
+
+- Password reset.
+- Forgotten password.
+- Refund policy.
+- Money-back requests.
+- Unsupported cancellation requests.
+- Unrelated sushi questions.
+- Unrelated Kubernetes questions.
+
+The evaluation validates:
+
+- Expected answer behavior.
+- Retrieval relevance.
+- Citation validity.
+- Fallback behavior.
+- Fallback reason tracking.
+
+The initial evaluation suite achieved a **100% pass rate across seven test cases**.
+
+The automated evaluation tests also validate invalid citation references, weak retrieval, and LLM failure scenarios.
+
+*Evaluation results represent the current test dataset and are not a guarantee of accuracy for all possible questions.*
+
+## Continuous Integration
+
+GitHub Actions automatically validates the application.
+
+### Backend workflow
+
+- Sets up Python.
+- Starts a PostgreSQL + pgvector service.
+- Installs backend dependencies.
+- Initializes the test database.
+- Runs backend tests.
+
+### Frontend workflow
+
+- Sets up Node.js.
+- Installs dependencies using `npm ci`.
+- Runs frontend tests.
+- Builds the production frontend.
+
+Both workflows have passed during project verification.
+
+## Future Improvements
+
+Potential next improvements include:
+
+- Expand the RAG evaluation dataset and introduce regression thresholds.
+- Add retrieval and generation quality metrics.
+- Implement LLM observability and latency monitoring.
+- Add authentication and role-based access control.
+- Introduce document ingestion and management interfaces.
+- Add automated container publishing and deployment.
+- Evaluate retrieval and reranking strategies.
+
+## Engineering Focus
+
+This project demonstrates practical engineering across several areas:
+
+- Full-stack development.
+- Backend API design.
+- Database modeling and vector search.
+- Applied AI and RAG architecture.
+- LLM integration and structured outputs.
+- Streaming communication.
+- Error handling and reliability.
+- Automated testing and evaluation.
+- Containerization and CI/CD.
 
 ---
 
-# 17. Stopping the Project
-
-Stop the FastAPI server with:
-
-```text
-Ctrl + C
-```
-
-Stop the Docker services:
-
-```powershell
-docker compose down
-```
-
-> `docker compose down` stops and removes the containers. Depending on the Docker Compose configuration, database data may be preserved in a Docker volume.
-
----
-
-# 18. Useful Docker Commands
-
-### Start services
-
-```powershell
-docker compose up -d
-```
-
-### Stop services
-
-```powershell
-docker compose down
-```
-
-### See running services
-
-```powershell
-docker compose ps
-```
-
-### View logs
-
-```powershell
-docker compose logs -f
-```
-
-### View PostgreSQL logs
-
-```powershell
-docker compose logs -f postgres
-```
-
-### Rebuild services
-
-```powershell
-docker compose up -d --build
-```
-
----
-
-# 19. Useful Python Commands
-
-### Activate virtual environment
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-### Deactivate virtual environment
-
-```powershell
-deactivate
-```
-
-### Install dependencies
-
-```powershell
-pip install -r requirements.txt
-```
-
-### Update dependencies file
-
-```powershell
-pip freeze > requirements.txt
-```
-
-> Only update `requirements.txt` intentionally. Avoid accidentally adding unrelated global packages.
-
----
-
-# 20. Git Safety Checklist
-
-Before pushing the project to GitHub, check that these are **not** committed:
-
-```text
-.env
-.venv/
-__pycache__/
-*.pyc
-*.db
-*.sqlite3
-models/
-chroma/
-chroma_db/
-uploads/
-outputs/
-data/raw/
-data/processed/
-*.log
-```
-
-Check Git:
-
-```powershell
-git status
-```
-
-If a secret was accidentally staged:
-
-```powershell
-git restore --staged .env
-```
-
-If a secret has already been pushed to GitHub, **do not simply delete the file and assume the secret is safe**. Rotate/revoke the exposed credential immediately.
-
----
-
-# 21. Troubleshooting
-
-## `python` is not recognized
-
-Try:
-
-```powershell
-py --version
-```
-
-If that works, create the environment with:
-
-```powershell
-py -3.12 -m venv .venv
-```
-
-If neither works, reinstall Python and make sure Python is added to PATH.
-
----
-
-## `pip` is not recognized
-
-Use:
-
-```powershell
-python -m pip --version
-```
-
-Instead of:
-
-```powershell
-pip --version
-```
-
-You can also install dependencies with:
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
----
-
-## Docker is not running
-
-Start Docker Desktop and verify:
-
-```powershell
-docker info
-```
-
-If Docker returns a daemon/connection error, Docker Desktop is probably not running yet.
-
----
-
-## PostgreSQL connection error
-
-Check:
-
-```powershell
-docker compose ps
-```
-
-Then:
-
-```powershell
-docker compose logs postgres
-```
-
-Also verify that `DATABASE_URL` in `.env` matches the PostgreSQL configuration in `docker-compose.yml`.
-
----
-
-## Port 8000 is already in use
-
-Start FastAPI on another port:
-
-```powershell
-uvicorn app.main:app --reload --port 8001
-```
-
-Then open:
-
-```text
-http://127.0.0.1:8001/docs
-```
-
----
-
-## Import error when starting FastAPI
-
-Make sure:
-
-1. You are inside `backend/`.
-2. The virtual environment is activated.
-3. Dependencies are installed.
-
-Run:
-
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Then:
-
-```powershell
-uvicorn app.main:app --reload
-```
-
----
-
-# 22. Definition of Done
-
-The local backend setup is complete when all of the following work:
-
-- [ ] Git is installed
-- [ ] Python is installed
-- [ ] Docker Desktop is installed and running
-- [ ] Docker Compose works
-- [ ] Python virtual environment is created
-- [ ] Python dependencies are installed
-- [ ] `.env` is configured
-- [ ] PostgreSQL is running through Docker
-- [ ] Database initialization succeeds
-- [ ] FastAPI starts successfully
-- [ ] `http://127.0.0.1:8000/docs` opens successfully
-- [ ] API endpoints can be tested from Swagger UI
-
-At this point, the **AI Support Copilot backend is running locally** and is ready for the next development stage.
-
----
-
-## Project Roadmap
-
-The project will be developed incrementally:
-
-1. **Backend foundation** ← current setup
-2. Database and document ingestion
-3. RAG pipeline
-4. Embeddings and vector search
-5. LangGraph agent workflow
-6. Ticket lookup tool
-7. Structured AI responses
-8. API integration
-9. Next.js frontend
-10. Observability and Prometheus metrics
-11. Automated tests
-12. GitHub Actions CI
-13. Dockerized full application
-14. Production deployment
-
+**Built as a hands-on AI engineering and full-stack software development portfolio project.**
