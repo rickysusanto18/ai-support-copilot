@@ -382,3 +382,17 @@ This project demonstrates practical engineering across several areas:
 ---
 
 **Built as a hands-on AI engineering and full-stack software development portfolio project.**
+
+## Application Screenshots
+
+### Main Interface
+![Main Interface](docs/screenshots/main-interface.png)
+
+### RAG Answer
+![RAG Answer](docs/screenshots/rag-answer.png)
+
+### Streaming Response
+![Streaming Response](docs/screenshots/streaming-response.png)
+
+### Fallback Handling
+![Fallback Response](docs/screenshots/fallback-mechanism.png)
